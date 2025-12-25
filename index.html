@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Tic Tac Toe – Smart AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+    body {
+        background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+        font-family: 'Segoe UI', sans-serif;
+        color: white;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        margin: 0;
+    }
+
+    .game {
+        background: rgba(0,0,0,0.4);
+        padding: 25px;
+        border-radius: 15px;
+        box-shadow: 0 0 30px rgba(0,255,255,0.3);
+        text-align: center;
+        width: 320px;
+    }
+
+    h1 {
+        margin-bottom: 10px;
+        color: #00ffff;
+    }
+
+    #status {
+        margin: 10px 0 15px;
+        font-size: 16px;
+    }
+
+    .board {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+    }
+
+    .cell {
+        width: 90px;
+        height: 90px;
+        background: rgba(255,255,255,0.1);
+        border-radius: 10px;
+        font-size: 48px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        cursor: pointer;
+        transition: background 0.2s, transform 0.1s;
+    }
+
+    .cell:hover {
+        background: rgba(0,255,255,0.25);
+        transform: scale(1.05);
+    }
+
+    .cell.taken {
+        cursor: default;
+    }
+
+    button {
+        margin-top: 15px;
+        padding: 10px 20px;
+        border: none;
+        border-radius: 8px;
+        background: #00ffff;
+        color: #000;
+        font-size: 14px;
+        cursor: pointer;
+        font-weight: bold;
+    }
+
+    button:hover {
+        background: #00cccc;
+    }
+</style>
+</head>
+<body>
+
+<div class="game">
+    <h1>Tic Tac Toe</h1>
+    <div id="status">Your turn (X)</div>
+
+    <div class="board" id="board"></div>
+
+    <button onclick="resetGame()">Restart</button>
+</div>
+
+<script>
+const HUMAN = "X";
+const AI = "O";
+let board = Array(9).fill(null);
+let gameOver = false;
+
+const boardDiv = document.getElementById("board");
+const statusDiv = document.getElementById("status");
+
+// Create board
+for (let i = 0; i < 9; i++) {
+    const cell = document.createElement("div");
+    cell.className = "cell";
+    cell.addEventListener("click", () => humanMove(i));
+    boardDiv.appendChild(cell);
+}
+
+function humanMove(index) {
+    if (board[index] || gameOver) return;
+
+    board[index] = HUMAN;
+    updateBoard();
+
+    if (checkWinner(board, HUMAN)) {
+        statusDiv.textContent = "You win!";
+        gameOver = true;
+        return;
+    }
+
+    if (isDraw()) {
+        statusDiv.textContent = "Draw!";
+        gameOver = true;
+        return;
+    }
+
+    statusDiv.textContent = "AI thinking...";
+    setTimeout(aiMove, 300);
+}
+
+function aiMove() {
+    let bestScore = -Infinity;
+    let move;
+
+    for (let i = 0; i < 9; i++) {
+        if (!board[i]) {
+            board[i] = AI;
+            let score = minimax(board, 0, false);
+            board[i] = null;
+            if (score > bestScore) {
+                bestScore = score;
+                move = i;
+            }
+        }
+    }
+
+    board[move] = AI;
+    updateBoard();
+
+    if (checkWinner(board, AI)) {
+        statusDiv.textContent = "AI wins!";
+        gameOver = true;
+        return;
+    }
+
+    if (isDraw()) {
+        statusDiv.textContent = "Draw!";
+        gameOver = true;
+        return;
+    }
+
+    statusDiv.textContent = "Your turn (X)";
+}
+
+function minimax(newBoard, depth, isMaximizing) {
+    if (checkWinner(newBoard, AI)) return 10 - depth;
+    if (checkWinner(newBoard, HUMAN)) return depth - 10;
+    if (newBoard.every(cell => cell !== null)) return 0;
+
+    if (isMaximizing) {
+        let best = -Infinity;
+        for (let i = 0; i < 9; i++) {
+            if (!newBoard[i]) {
+                newBoard[i] = AI;
+                best = Math.max(best, minimax(newBoard, depth + 1, false));
+                newBoard[i] = null;
+            }
+        }
+        return best;
+    } else {
+        let best = Infinity;
+        for (let i = 0; i < 9; i++) {
+            if (!newBoard[i]) {
+                newBoard[i] = HUMAN;
+                best = Math.min(best, minimax(newBoard, depth + 1, true));
+                newBoard[i] = null;
+            }
+        }
+        return best;
+    }
+}
+
+function checkWinner(b, player) {
+    const wins = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+    ];
+    return wins.some(combo => combo.every(i => b[i] === player));
+}
+
+function isDraw() {
+    return board.every(cell => cell !== null);
+}
+
+function updateBoard() {
+    document.querySelectorAll(".cell").forEach((cell, i) => {
+        cell.textContent = board[i] || "";
+        if (board[i]) cell.classList.add("taken");
+    });
+}
+
+function resetGame() {
+    board = Array(9).fill(null);
+    gameOver = false;
+    statusDiv.textContent = "Your turn (X)";
+    document.querySelectorAll(".cell").forEach(cell => {
+        cell.textContent = "";
+        cell.classList.remove("taken");
+    });
+}
+</script>
+
+</body>
+</html>
